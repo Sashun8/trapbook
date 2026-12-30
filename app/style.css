@@ -30,6 +30,9 @@ a { color: inherit; text-underline-offset: 2px; }
   padding: 32px 32px 40px;
 }
 
+/* small-screen bar: says what this is before the board */
+.top { display: none; }
+
 /* index */
 .index { grid-column: 1; grid-row: 1; }
 main { grid-column: 2; grid-row: 1; }
@@ -90,7 +93,7 @@ main { grid-column: 2; grid-row: 1; }
   position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; pointer-events: none;
   transition: transform .22s cubic-bezier(.3, .1, .2, 1), opacity .16s linear; will-change: transform;
 }
-.pc img { display: block; width: 100%; height: 100%; -webkit-user-drag: none; }
+.pc img { display: block; width: 90%; height: 90%; margin: 3% 5% 7%; -webkit-user-drag: none; }
 .pc.drag { transition: none; z-index: 5; filter: drop-shadow(0 5px 4px rgba(20, 35, 27, .35)); }
 .pc.gone { opacity: 0; }
 .arrow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
@@ -151,10 +154,21 @@ main { grid-column: 2; grid-row: 1; }
   #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 }
 @media (max-width: 760px) {
-  .page { display: block; padding: 14px 0 32px; }
+  .page { display: block; padding: 0 0 32px; }
+  .top {
+    display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; margin-bottom: 14px;
+    background: var(--green-deep); color: #fff; font-size: 13px; line-height: 1.25;
+  }
+  .top b { font-size: 17px; letter-spacing: -.01em; }
+  .top span { flex: 1; color: #d5e2d8; }
+  .top a { display: grid; align-items: center; min-height: 48px; padding-left: 8px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .top a:focus-visible { outline-color: #fff; outline-offset: -3px; }
+  #list { scroll-margin-top: 16px; margin-left: 0; }
+  #list button { grid-template-columns: 14px 1fr auto; min-height: 46px; border-bottom: 1px solid var(--rule); border-radius: 0; }
+  #list .st { grid-column: auto; }
   .title { min-height: 0; margin: 0 16px 12px; }
   .title h2 { font-size: 23px; }
-  .title p { font-size: 15px; line-height: 1.35; min-height: 2.7em; }
+  .title p { font-size: 15px; line-height: 1.35; min-height: 2.7em; text-wrap: pretty; }
   .board { border-radius: 0; box-shadow: 0 1px 3px rgba(20, 35, 27, .35); }
   .coach { display: block; padding: 12px 16px 0; min-height: 134px; }
   #say { font-size: 16px; min-height: 4.2em; margin-bottom: 10px; }
