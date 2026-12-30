@@ -1,0 +1,326 @@
+/* The ten traps. Plies count from 0, so even plies are White's.
+   why   : one line shown after your move (every move you play has one)
+   aim   : nudge shown for a wrong move that has no line of its own
+   wrong : a line for a specific wrong move. Moves named inside it are the
+           continuation, in order; tests/ replays them on the board.
+   also  : moves Stockfish rates about as high; not counted as a miss
+   turn  : the ply where the opponent goes wrong
+   decline : what happens if they play better at that ply */
+(function (root) {
+  const TRAPS = [
+    {
+      id: 'legal', name: 'Légal’s Mate', opening: 'Philidor Defence', side: 'w',
+      moves: 'e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6 Nxe5 Bxd1 Bxf7+ Ke7 Nd5#',
+      claim: { type: 'mate' }, result: 'Checkmate on move 7',
+      idea: 'Ignore the pin, give up the queen, and mate with three minor pieces.',
+      turn: 9,
+      why: {
+        0: 'Takes the centre and opens the bishop’s diagonal.',
+        2: 'Attacks the e5 pawn.',
+        4: 'Aims at f7, the square only the king defends.',
+        6: 'The knight that will give mate. Your f3 knight only looks pinned.',
+        8: 'The pin is broken by force. The queen on d1 is the bait.',
+        10: 'The king has one legal move, to e7.',
+        12: 'Three minor pieces cover every square around the king.',
+      },
+      aim: {
+        8: 'Look at what happens if the pinned knight moves anyway.',
+        10: 'Your queen is gone, so every move has to be a check.',
+        12: 'One knight move covers the last squares.',
+      },
+      wrong: {
+        8: {
+          'Bxf7+': 'Too early. After Kxf7 there is no knight on e5 guarding the king’s way out.',
+          'h3': 'A decent move, but it asks the bishop a question instead of springing the trap.',
+        },
+        10: {
+          'Nxd1': 'Black plays dxe5 and your queen is gone for a bishop and a pawn.',
+          'Nxf7': 'Wrong piece. The knight has to stay on e5 to guard d7 and f7.',
+        },
+      },
+      decline: { moves: 'dxe5 Qxg4', text: 'You take the bishop back and come out a pawn ahead.' },
+    },
+    {
+      id: 'petrov', name: 'Petrov Queen Trap', opening: 'Petrov Defence', side: 'w',
+      moves: 'e4 e5 Nf3 Nf6 Nxe5 Nxe4 Qe2 Nf6 Nc6+ Be7 Nxd8',
+      claim: { type: 'material', net: 6 }, result: 'Wins the queen for a knight',
+      idea: 'Line the queen up behind the knight, then move the knight with check.',
+      turn: 7,
+      why: {
+        0: 'Takes the centre.',
+        2: 'Attacks the e5 pawn.',
+        4: 'Takes the pawn. Black should play d6 first, before taking yours.',
+        6: 'Attacks the e4 knight and lines up on the king down the e-file.',
+        8: 'The queen gives check while the knight attacks the queen on d8.',
+        10: 'Whatever Black put in the way, the queen falls.',
+      },
+      aim: {
+        6: 'Attack the knight on e4 with a piece that also faces the king.',
+        8: 'Any knight move gives check. Pick the one that also hits the queen.',
+        10: 'The point of the check was the piece on d8.',
+      },
+      wrong: {
+        6: { 'd3': 'The knight goes back with Nf6, and nothing of yours is lined up on the king.' },
+        8: {
+          'Nf3+': 'It is check, but Qe7 blocks and you have won nothing.',
+          'Nxf7+': 'The king answers Kxf7: out of check, and your knight is gone.',
+          'Ng6+': 'This wins only a rook: Be7 Nxh8. The queen is on offer.',
+        },
+        10: { 'Nxe7': 'Qxe7 takes back, and the queen you were about to win trades off.' },
+      },
+      decline: { moves: 'Qe7 Qxe4 d6', text: 'Black wins the piece back, but stays a pawn down.' },
+    },
+    {
+      id: 'caro', name: 'Caro-Kann Smothered Mate', opening: 'Caro-Kann Defence', side: 'w',
+      moves: 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nd7 Qe2 Ngf6 Nd6#',
+      claim: { type: 'mate' }, result: 'Checkmate on move 6',
+      idea: 'The queen pins the e-pawn, so nothing can take a knight on d6.',
+      turn: 9,
+      why: {
+        0: 'Takes the centre.',
+        2: 'Builds the full centre.',
+        4: 'Defends e4.',
+        6: 'Takes back, with the knight one jump from d6.',
+        8: 'Looks clumsy. It quietly pins the e7 pawn to the king.',
+        10: 'The e7 pawn is pinned and Black’s own pieces fill every exit.',
+      },
+      aim: {
+        8: 'Put a piece behind the knight on the e-file.',
+        10: 'Which pawn can no longer move, and which square did it guard?',
+      },
+      wrong: {
+        8: {
+          'Nf3': 'The usual move, and a good one, but the trap needs the queen behind the knight.',
+          'Bc4': 'Good development, but the trap needs the queen behind the knight.',
+        },
+        10: {
+          'Nxf6+': 'Black takes back with Nxf6 and the chance is gone.',
+          'Nf3': 'Normal development, but there is mate in one here.',
+        },
+      },
+      decline: { moves: 'Ndf6', text: 'That opens d7 for the king. Black is fine, and your queen blocks your bishop.' },
+    },
+    {
+      id: 'tennison', name: 'Tennison Gambit Trap', opening: 'Tennison Gambit', side: 'w',
+      moves: 'Nf3 d5 e4 dxe4 Ng5 Nf6 d3 exd3 Bxd3 h6 Nxf7 Kxf7 Bg6+ Kxg6 Qxd8',
+      claim: { type: 'material', net: 3 }, result: 'Wins the queen for two pieces',
+      idea: 'Open the d-file, then drag the king away from its queen.',
+      turn: 9,
+      why: {
+        0: 'A quiet start that hides the gambit.',
+        2: 'Offers the pawn.',
+        4: 'Attacks e4 and looks at f7.',
+        6: 'Offers a second pawn to open the d-file.',
+        8: 'The queens now face each other with only your bishop between them.',
+        10: 'The king is forced to take, or lose a rook.',
+        12: 'Check, and the bishop steps off the d-file.',
+        14: 'The king was the queen’s only guard.',
+      },
+      aim: {
+        10: 'Your knight is attacked. Use it on the square only the king defends.',
+        12: 'Move the bishop with check so the king cannot stay beside its queen.',
+        14: 'The d-file is open.',
+      },
+      wrong: {
+        10: {
+          'Nf3': 'Safe, but Black stays a pawn up and the chance is gone.',
+          'Bg6': 'One move early: Qxd1+ Kxd1 and both your pieces are hanging.',
+        },
+        12: { 'Bc4+': 'After Ke8 the king still guards the queen. It has to be dragged further away.' },
+      },
+      decline: { moves: 'Nc6', text: 'Simple development. You have a little activity for a pawn, and Black is better.' },
+    },
+    {
+      id: 'englund', name: 'Englund Gambit Mate', opening: 'Englund Gambit', side: 'b',
+      moves: 'd4 e5 dxe5 Nc6 Nf3 Qe7 Bf4 Qb4+ Bd2 Qxb2 Bc3 Bb4 Qd2 Bxc3 Qxc3 Qc1#',
+      claim: { type: 'mate' }, result: 'Checkmate on move 8',
+      idea: 'Raid b2 with the queen, then remove the only guard of c1.',
+      turn: 10,
+      why: {
+        1: 'Offers a pawn to pull White forward.',
+        3: 'Attacks e5.',
+        5: 'Attacks e5 again. The queen has other plans.',
+        7: 'Check, and the bishop on f4 and the pawn on b2 are both attacked.',
+        9: 'Takes the pawn and attacks the rook.',
+        11: 'Pins the bishop to the king. White’s queen has to help.',
+        13: 'Takes, and pulls the white queen off d2, where it guarded c1.',
+        15: 'Nothing guards c1 any more.',
+      },
+      aim: {
+        11: 'The bishop on c3 stands in front of its king. Pin it.',
+        13: 'Take the piece that hits your queen.',
+        15: 'The white queen just left d2. What did it guard?',
+      },
+      wrong: {
+        11: {
+          'Qxa1': 'Bxa1 takes your queen.',
+          'Qxc3+': 'Nxc3 and you gave a queen for a bishop.',
+        },
+        13: { 'Qc1+': 'Qxc1 takes your queen. The guard has to leave first.' },
+        15: { 'Qxa1': 'Qxa1 takes it back, and there was mate on the board.' },
+      },
+      decline: { moves: 'Nc3', text: 'White is much better. The Englund is a gamble.' },
+    },
+    {
+      id: 'blackburne', name: 'Blackburne Shilling Trap', opening: 'Italian Game', side: 'b',
+      moves: 'e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7 Qxg2 Rf1 Qxe4+ Be2 Nf3#',
+      claim: { type: 'mate' }, result: 'Checkmate on move 7',
+      idea: 'Leave e5 hanging, hit g2, and smother the king with a knight.',
+      turn: 8,
+      why: {
+        1: 'Meets White in the centre.',
+        3: 'Defends e5.',
+        5: 'Invites the knight to take a free pawn. The knight on d4 is the mating piece.',
+        7: 'Attacks the knight and the g2 pawn together.',
+        9: 'Attacks the rook. White’s fork on f7 is too slow.',
+        11: 'Check. The natural block fills the king’s last square.',
+        13: 'White’s own pieces fill every square around the king.',
+      },
+      aim: {
+        7: 'Find a queen move that attacks two things at once.',
+        9: 'Ignore the fork. You are faster on the other side.',
+        11: 'Take the centre pawn with check.',
+        13: 'The e2 bishop cannot move. Which piece can jump in?',
+      },
+      wrong: {
+        7: {
+          'd6': 'Chasing the knight lets Nxf7 fork your queen and rook.',
+        },
+        11: { 'Nf3+': 'Still good for you, but Ke2 and the king slips out.' },
+      },
+      decline: { moves: 'Bxf7+ Kd8 O-O', text: 'White is still in the game. Trading knights on move 4 was better again, with a clear edge for White.' },
+    },
+    {
+      id: 'elephant', name: 'Elephant Trap', opening: 'Queen’s Gambit Declined', side: 'b',
+      moves: 'd4 d5 c4 e6 Nc3 Nf6 Bg5 Nbd7 cxd5 exd5 Nxd5 Nxd5 Bxd8 Bb4+ Qd2 Bxd2+ Kxd2 Kxd8',
+      claim: { type: 'material', net: 2 }, result: 'Wins a knight for a pawn',
+      idea: 'Let them think your knight is pinned to the queen. It is not.',
+      turn: 10,
+      why: {
+        1: 'Holds the centre.',
+        3: 'Defends d5.',
+        5: 'Defends d5 again and invites the pin.',
+        7: 'The quiet setup. d5 now looks one defender short.',
+        9: 'Takes back and leaves the bait on d5.',
+        11: 'The knight was never pinned. The queen can go.',
+        13: 'The only way out of check is to give the queen back.',
+        15: 'Takes the queen with check, so your king has time.',
+        17: 'Everything else was traded evenly.',
+      },
+      aim: {
+        11: 'Is the knight on f6 really pinned? Look at b4.',
+        13: 'Your queen is gone. Find the check White can only block with a queen.',
+        15: 'Take the biggest piece first.',
+        17: 'There is still a bishop to collect.',
+      },
+      wrong: {
+        11: { 'Be7': 'Breaking the pin just leaves you a pawn down. The pin was never real.' },
+        13: { 'Kxd8': 'That is only two pieces for your queen. A check wins the queen back first.' },
+      },
+      also: { 15: ['Kxd8'] },
+      decline: { moves: 'e3', text: 'A normal Queen’s Gambit, close to level. You risked nothing.' },
+    },
+    {
+      id: 'lasker', name: 'Lasker Trap', opening: 'Albin Countergambit', side: 'b',
+      moves: 'd4 d5 c4 e5 dxe5 d4 e3 Bb4+ Bd2 dxe3 Bxb4 exf2+ Ke2 fxg1=N+ Rxg1 Bg4+ Kf2 Qxd1',
+      claim: { type: 'material', net: 9 }, result: 'Wins the queen with an underpromotion',
+      idea: 'A pawn reaches g1 on move 7 and becomes a knight, not a queen.',
+      turn: 10,
+      why: {
+        1: 'Holds the centre.',
+        3: 'The countergambit: a pawn for space.',
+        5: 'The pawn on d4 cramps White.',
+        7: 'Checks before White can take on d4.',
+        9: 'Leaves the bishop on b4 as bait.',
+        11: 'The king cannot take, because the d1 queen would hang.',
+        13: 'A new knight gives check, so White has no time to trade queens.',
+        15: 'King and queen stand on one diagonal.',
+        17: 'The king had to move. The queen falls.',
+      },
+      aim: {
+        9: 'Take the pawn that stands in front of the king.',
+        11: 'Forget the bishop. Push on with check.',
+        13: 'You can promote. Which piece gives check on g1?',
+        15: 'Find the diagonal through the king and the queen.',
+        17: 'The king stepped off the diagonal.',
+      },
+      wrong: {
+        9: { 'Bxd2+': 'Qxd2 and White has no problems at all.' },
+        13: {
+          'fxg1=Q': 'White has time: Qxd8+ Kxd8 Rxg1 and your new queen is gone.',
+          'Bg4+': 'Too soon. Nf3 blocks the check.',
+        },
+        15: { 'Qxd1+': 'Kxd1 is only a trade of queens. You can win one for nothing.' },
+      },
+      also: { 17: ['Bxd1'] },
+      decline: { moves: 'fxe3', text: 'No queen is lost, but White’s doubled e-pawns are weak.' },
+    },
+    {
+      id: 'noah', name: 'Noah’s Ark Trap', opening: 'Ruy Lopez', side: 'b',
+      moves: 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 d6 d4 b5 Bb3 Nxd4 Nxd4 exd4 Qxd4 c5 Qd5 Be6 Qc6+ Bd7 Qd5 c4 Bxc4 bxc4',
+      claim: { type: 'material', net: 1 }, result: 'Wins a bishop for two pawns',
+      idea: 'Chase the queen with tempo while three pawns wall in the bishop.',
+      turn: 14,
+      why: {
+        1: 'Meets White in the centre.',
+        3: 'Defends e5.',
+        5: 'Asks the bishop where it is going.',
+        7: 'Defends e5 and opens your other bishop.',
+        9: 'Pushes the bishop to b3. The wall begins.',
+        11: 'Trades knights and invites the queen to d4.',
+        13: 'Takes back and leaves the pawn as bait.',
+        15: 'Hits the queen. The next push will shut the bishop in.',
+        17: 'Stops mate on f7 and hits the queen again.',
+        19: 'Blocks the check, hits the queen and lets your queen guard a8.',
+        21: 'The bishop has no safe square left.',
+        23: 'White gets a second pawn back, but the bishop is gone.',
+      },
+      aim: {
+        15: 'Attack the queen with a pawn that also heads for c4.',
+        17: 'White threatens mate on f7 and your rook. One move answers both.',
+        19: 'Block the check with the piece that attacks the queen.',
+        21: 'Close the last door on the b3 bishop.',
+        23: 'Collect the bishop.',
+      },
+      wrong: {
+        17: { 'c4': 'One move early: Qxa8 takes the rook. Deal with the queen first.' },
+      },
+      also: { 21: ['Be6'] },
+      decline: { moves: 'Bd5', text: 'The bishop is out of the cage and the game is about level.' },
+    },
+    {
+      id: 'fishing', name: 'Fishing Pole Trap', opening: 'Ruy Lopez, Berlin', side: 'b',
+      moves: 'e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Ng4 h3 h5 hxg4 hxg4 Ne1 Qh4 f3 g3 d4 Qh1#',
+      claim: { type: 'mate' }, result: 'Checkmate on move 9',
+      idea: 'Hang a knight on g4. Taking it opens the h-file onto the king.',
+      turn: 10,
+      why: {
+        1: 'Meets White in the centre.',
+        3: 'Defends e5.',
+        5: 'Attacks e4 and waits for White to castle.',
+        7: 'The hook. It looks like a beginner’s move.',
+        9: 'Leaves the knight there on purpose.',
+        11: 'The rook on h8 now looks straight at the king.',
+        13: 'Threatens mate on h1 and h2.',
+        15: 'Shuts f2, the king’s only way out.',
+        17: 'White had one free move and none of them helped.',
+      },
+      aim: {
+        9: 'Do not move the knight. Give it a reason to be there.',
+        11: 'Open the line your rook is waiting for.',
+        13: 'Bring the queen to the open file.',
+        15: 'The king wants to run through f2. Close that door.',
+        17: 'Queen and rook share the h-file.',
+      },
+      wrong: {
+        9: { 'Nf6': 'Going back works, but you have used two moves to stand still.' },
+        15: {
+          'Qh2+': 'Kf2 and the king walks out.',
+        },
+      },
+      decline: { moves: 'd3', text: 'White leaves the knight alone and is better. This one works on greedy opponents.' },
+    },
+  ];
+  TRAPS.forEach((t) => { t.moves = t.moves.split(' '); t.decline.moves = t.decline.moves.split(' '); });
+  if (typeof module !== 'undefined') module.exports = TRAPS; else root.TRAPS = TRAPS;
+})(typeof window !== 'undefined' ? window : globalThis);

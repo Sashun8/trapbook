@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e4e7e3">
+<title>Trapbook: ten opening traps</title>
+<link rel="icon" href="pieces/bn.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+
+  <main>
+    <div class="title">
+      <h2 id="name"></h2>
+      <p id="sub"></p>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="coach">
+      <p id="say" role="status" aria-live="polite"></p>
+      <div class="actions" id="actions"></div>
+    </div>
+  </main>
+
+  <section class="sheet" aria-label="Score sheet">
+    <dl>
+      <div><dt>Opening</dt><dd id="opening"></dd></div>
+      <div><dt>You play</dt><dd id="side"></dd></div>
+      <div><dt>Result</dt><dd id="result"></dd></div>
+    </dl>
+    <table>
+      <thead><tr><th scope="col">No.</th><th scope="col">White</th><th scope="col">Black</th></tr></thead>
+      <tbody id="moves"></tbody>
+    </table>
+    <p id="note"></p>
+  </section>
+
+  <aside class="index" aria-label="Traps">
+    <header class="brand">
+      <h1>Trapbook</h1>
+      <p id="tally"></p>
+    </header>
+    <ol id="list"></ol>
+    <footer>
+      Rules by <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD-2).
+      Pieces by <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard">Cburnett and Rfc1394</a>,
+      adapted by shaack, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.
+    </footer>
+  </aside>
+
+</div>
+<!-- chess.js ships as a CommonJS file; this gives it the object it writes to, so the page also opens straight from disk. -->
+<script>window.exports = {};</script>
+<script src="vendor/chess.js"></script>
+<script src="traps.js"></script>
+<script src="trainer.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
