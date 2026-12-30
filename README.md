@@ -1,8 +1,10 @@
 # Trapbook
 
+**[Open the live app](https://sashun8.github.io/trapbook/)**
+
 ![Trapbook showing a finished Légal's Mate](docs/desktop.jpg)
 
-A browser app that teaches ten famous opening traps. Open `app/index.html`. No install, no account, no network.
+A browser app that teaches ten famous opening traps. To run it, download this repo (**Code**, then **Download ZIP**), unzip it and open `app/index.html` in a browser. No install, no account, no network.
 
 You play the side that sets the trap. The first time, arrows show each move with the reason for it. After that you play it from memory. A wrong move goes on the board, gets a one-line reason, is taken back, and is crossed out on the score sheet. A trap you miss, or use a hint on, comes back in 10 minutes. A clean one comes back after 1, 3, 7, 16, then 35 days.
 
